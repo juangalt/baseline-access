@@ -82,6 +82,48 @@ setup() {
   refute_output --partial "Bitwarden CLI installed"
 }
 
+@test "install_bw: tries the next installer when one fails" {
+  mock_cmd mise 1
+  mock_cmd_capture npm 0
+  # npm puts bw on PATH
+  printf '#!/usr/bin/env bash\nprintf "#!/bin/sh\\n" >"%s/bw"; chmod +x "%s/bw"; echo npm-ran >>"%s/order"\n' \
+    "$MOCK_BIN" "$MOCK_BIN" "$BATS_TEST_TMPDIR" >"$MOCK_BIN/npm"
+  ln -s "$(command -v chmod)" "$MOCK_BIN/chmod"
+  only_mocks_on_path
+  run install_bw
+  restore_path
+  assert_success
+  assert_output --partial "from mise"
+  assert_output --partial "Bitwarden CLI installed"
+  [ -f "$BATS_TEST_TMPDIR/order" ]
+}
+
+@test "install_bw: names every installer that failed" {
+  mock_cmd mise 1
+  mock_cmd npm 1
+  only_mocks_on_path
+  run install_bw
+  restore_path
+  assert_failure
+  assert_output --partial "Tried: mise npm"
+  assert_output --partial "update mise"
+}
+
+@test "install_bw: the new directory cannot hide programs already on PATH" {
+  local installs="$BATS_TEST_TMPDIR/installs"
+  mkdir -p "$installs"
+  printf '#!/usr/bin/env bash\necho shadow\n' | tee "$installs/bw" >"$installs/jq"
+  chmod +x "$installs/bw" "$installs/jq"
+  mock_cmd mise 0 "$installs/bw"
+  mock_cmd jq 0 "original"
+  only_mocks_on_path
+  install_bw >/dev/null
+  local got
+  got=$(jq)
+  restore_path
+  [ "$got" = "original" ]
+}
+
 @test "install_bw: installs via brew when brew present" {
   mock_cmd_capture brew 0
   mock_cmd bw 0

@@ -104,14 +104,16 @@ require_bw_session() {
   [[ -n "${BW_SESSION:-}" ]] || die "BW_SESSION not set — run the login sequence first"
 }
 
-# Pick the first available installer that can actually ship the Bitwarden CLI.
+# Installers for the Bitwarden CLI, in order of preference.
 # Distro packages are not used: most distros have none, and Arch's needs a
 # specific Node.js that can conflict with the installed one. mise comes before
 # npm and snap because it needs no root and no Node.js.
-# Echoes the installer name, or nothing if none is available.
+BW_INSTALLERS="brew mise npm snap"
+
+# Echoes the first installer this machine has; fails when it has none.
 detect_bw_installer() {
   local mgr
-  for mgr in brew mise npm snap; do
+  for mgr in $BW_INSTALLERS; do
     if have "$mgr"; then
       printf '%s\n' "$mgr"
       return 0
@@ -120,9 +122,35 @@ detect_bw_installer() {
   return 1
 }
 
+# Install bw with one installer; succeed only if this shell can then run it.
+install_bw_with() {
+  local mgr=$1 dir=""
+  info "Installing Bitwarden CLI via ${mgr}..."
+  case "$mgr" in
+    brew) brew install bitwarden-cli ;;
+    mise) mise use -g bitwarden ;;
+    npm)  npm install -g @bitwarden/cli ;;
+    snap) sudo snap install bw ;;
+  esac || return 1
+
+  # A shell that hasn't activated mise (or a first snap install) does not have
+  # the new program on PATH yet. Appended, so it cannot hide another program.
+  hash -r
+  if ! have bw; then
+    case "$mgr" in
+      mise) dir=$(mise which bw 2>/dev/null) && dir=${dir%/*} || dir="" ;;
+      snap) dir=/snap/bin ;;
+    esac
+    [[ -z "$dir" ]] || export PATH="$PATH:$dir"
+  fi
+  have bw
+}
+
+# Try each installer the machine has: one can fail while the next works (an old
+# mise cannot find current Bitwarden releases, npm may need root).
 install_bw() {
-  local mgr dir
-  if ! mgr=$(detect_bw_installer); then
+  local mgr tried=""
+  if ! detect_bw_installer >/dev/null; then
     err "The Bitwarden CLI (bw) is missing, and this machine has nothing to install it with."
     info "Do one of these, then run this script again:"
     dim "- install mise (no root needed): https://mise.jdx.dev/installing-mise.html"
@@ -130,27 +158,21 @@ install_bw() {
     dim "- put the bw program on your PATH: https://bitwarden.com/help/cli/"
     die "No supported installer found for the Bitwarden CLI"
   fi
-  info "Installing Bitwarden CLI via ${mgr}..."
-  case "$mgr" in
-    brew) brew install bitwarden-cli ;;
-    mise) mise use -g bitwarden ;;
-    npm)  npm install -g @bitwarden/cli ;;
-    snap) sudo snap install bw ;;
-  esac || die "Failed to install bitwarden-cli via ${mgr}"
-
-  # A shell that hasn't activated mise (or a first snap install) does not have
-  # the new program on PATH yet.
-  hash -r
-  if ! have bw; then
-    case "$mgr" in
-      mise) dir=$(mise which bw 2>/dev/null) && dir=${dir%/*} || dir="" ;;
-      snap) dir=/snap/bin ;;
-      *)    dir="" ;;
-    esac
-    [[ -z "$dir" ]] || export PATH="$dir:$PATH"
-  fi
-  have bw || die "Installed the Bitwarden CLI via ${mgr}, but bw is not on PATH. Open a new terminal and run this again."
-  ok "Bitwarden CLI installed"
+  for mgr in $BW_INSTALLERS; do
+    have "$mgr" || continue
+    if install_bw_with "$mgr"; then
+      ok "Bitwarden CLI installed"
+      return 0
+    fi
+    warn "Could not get a working bw from ${mgr}"
+    tried="$tried $mgr"
+  done
+  err "The Bitwarden CLI (bw) could not be installed. Tried:$tried"
+  info "Do one of these, then run this script again:"
+  dim "- if mise failed, update mise: an old one cannot find current Bitwarden releases"
+  dim "- open a new terminal, in case bw was installed but is not on PATH yet"
+  dim "- put the bw program on your PATH: https://bitwarden.com/help/cli/"
+  die "No installer produced a working Bitwarden CLI"
 }
 
 bw_login_or_unlock() {

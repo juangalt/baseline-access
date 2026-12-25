@@ -23,13 +23,18 @@ Make the Bitwarden CLI install work on a stock machine, and end with a clear nex
 - With no installer, it lists the options. This still happens before any password prompt.
 - `BASELINE_NEXT_COMMAND`, set by the caller, is shown at the end. It is never executed.
 
+- Review fix: when one installer fails, the next is tried. Bitwarden renamed its release files
+  in 2026.11.0, so a mise from before then fails with "no asset found".
+
 ## Decisions
 - mise before npm and snap: it needs no root and no Node.js.
 - No distro packages. Arch has `bitwarden-cli`, but it conflicted with the installed Node.js.
 - The next command comes from the caller, because this repo is public.
 
 ## What worked
-- 94 bats tests pass.
+- 97 bats tests pass.
 
 ## Open / next
+- With mise installed but not activated, `bw` is only on PATH inside this script.
+  `baseline-setup` looks for it on its own PATH afterwards and does not find it.
 - `baseline-fleet-add` has its own copy of the installer list; it gets the same change.

@@ -83,8 +83,8 @@ keeps existing pins when the API is unreachable.
 - **Interactive Bitwarden auth only** (`bw login` / `bw unlock`). API-key /
   unattended auth (`BW_CLIENTID`/`BW_CLIENTSECRET`) is a documented future
   extension, not implemented in this cut.
-- **Portable installer**: `install_bw` picks the first of `brew` → `mise` → `npm` → `snap`
-  that is present — never hardcoded to one, and never a distro package (most have
+- **Portable installer**: `install_bw` tries `brew` → `mise` → `npm` → `snap`, each one
+  that is present until `bw` runs — never hardcoded to one, and never a distro package (most have
   none; Arch's `bitwarden-cli` can conflict with the installed Node.js).
   `baseline-fleet-add` has its own copy of this list; change both.
 - **`BASELINE_NEXT_COMMAND`** is shown at the end, never executed. This repo is

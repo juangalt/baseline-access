@@ -23,8 +23,8 @@ sudo dnf install curl jq git openssh-clients    # Fedora
 sudo pacman -S curl jq git openssh              # Arch
 ```
 
-The Bitwarden CLI (`bw`) is the exception: the script installs it itself, with the
-first of brew, mise, npm or snap that the machine has. With none of them it stops
+The Bitwarden CLI (`bw`) is the exception: the script installs it itself with brew,
+mise, npm or snap, trying each one the machine has until `bw` works. With none of them it stops
 before asking for any password and lists your options.
 
 ## Quick start (clone-then-run — canonical)
