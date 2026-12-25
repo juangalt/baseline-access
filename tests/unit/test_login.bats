@@ -46,8 +46,45 @@ setup() {
   assert_failure
 }
 
+@test "detect_bw_installer: prefers mise over npm and snap" {
+  mock_cmd mise 0
+  mock_cmd npm 0
+  mock_cmd snap 0
+  only_mocks_on_path
+  run detect_bw_installer
+  restore_path
+  assert_success
+  assert_output "mise"
+}
+
+@test "install_bw: installs via mise and finds bw outside PATH" {
+  local installs="$BATS_TEST_TMPDIR/installs"
+  mkdir -p "$installs"
+  printf '#!/usr/bin/env bash\necho real-bw\n' >"$installs/bw"
+  chmod +x "$installs/bw"
+  mock_cmd_capture mise 0 "$installs/bw"
+  only_mocks_on_path
+  install_bw >"$BATS_TEST_TMPDIR/out"
+  local found
+  found=$(bw)
+  restore_path
+  [ "$found" = "real-bw" ]
+  grep -qx "use -g bitwarden" "$BATS_TEST_TMPDIR/mise.calls"
+}
+
+@test "install_bw: dies when bw is still missing after the install" {
+  mock_cmd mise 0
+  only_mocks_on_path
+  run install_bw
+  restore_path
+  assert_failure
+  assert_output --partial "not on PATH"
+  refute_output --partial "Bitwarden CLI installed"
+}
+
 @test "install_bw: installs via brew when brew present" {
   mock_cmd_capture brew 0
+  mock_cmd bw 0
   only_mocks_on_path
   run install_bw
   restore_path
@@ -58,6 +95,7 @@ setup() {
 
 @test "install_bw: installs via npm when only npm present" {
   mock_cmd_capture npm 0
+  mock_cmd bw 0
   only_mocks_on_path
   run install_bw
   restore_path
@@ -72,6 +110,7 @@ setup() {
   restore_path
   assert_failure
   assert_output --partial "No supported installer"
+  assert_output --partial "install mise"
 }
 
 # ── bw_login_or_unlock: install-when-absent (AC3) ─────────────────────────────

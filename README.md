@@ -23,8 +23,9 @@ sudo dnf install curl jq git openssh-clients    # Fedora
 sudo pacman -S curl jq git openssh              # Arch
 ```
 
-The Bitwarden CLI (`bw`) is the exception: it is not in distro repos, so the
-script installs it itself via brew, npm or snap.
+The Bitwarden CLI (`bw`) is the exception: the script installs it itself, with the
+first of brew, mise, npm or snap that the machine has. With none of them it stops
+before asking for any password and lists your options.
 
 ## Quick start (clone-then-run — canonical)
 
@@ -57,6 +58,9 @@ GIT_IDENTITY_EMAIL="juangalt@users.noreply.github.com" \
 ```
 
 See [Git identity](#git-identity) for the recommended values.
+
+A script or guide that sends someone here can set `BASELINE_NEXT_COMMAND`; it is
+shown at the end as the next command to run (it is never executed).
 
 When it finishes, the machine is git-ready — clone your private repos over SSH:
 
@@ -186,7 +190,7 @@ this public repo.
 1. Checks the [prerequisites](#prerequisites). If already git-ready (key + ssh
    config + `github.com` known_hosts pins) and `BASELINE_ACCESS_FORCE_BW` is unset,
    skips Bitwarden, refreshes host keys best-effort, verifies, and exits.
-2. Otherwise installs the Bitwarden CLI via brew / npm / snap if absent, then
+2. Otherwise installs the Bitwarden CLI via brew / mise / npm / snap if absent, then
    `bw login` / `bw unlock` interactively (and optionally writes `BW_SESSION` to
    `BASELINE_ACCESS_SESSION_FILE` for orchestrators).
 3. Fetches the GitHub service key and writes `~/.ssh/svc-github.com` (mode 600,

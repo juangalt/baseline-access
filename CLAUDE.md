@@ -83,9 +83,12 @@ keeps existing pins when the API is unreachable.
 - **Interactive Bitwarden auth only** (`bw login` / `bw unlock`). API-key /
   unattended auth (`BW_CLIENTID`/`BW_CLIENTSECRET`) is a documented future
   extension, not implemented in this cut.
-- **Portable installer**: the Bitwarden CLI is not in distro package repos, so
-  `install_bw` picks the first of `brew` → `npm` → `snap` that is present — never
-  hardcoded to brew.
+- **Portable installer**: `install_bw` picks the first of `brew` → `mise` → `npm` → `snap`
+  that is present — never hardcoded to one, and never a distro package (most have
+  none; Arch's `bitwarden-cli` can conflict with the installed Node.js).
+  `baseline-fleet-add` has its own copy of this list; change both.
+- **`BASELINE_NEXT_COMMAND`** is shown at the end, never executed. This repo is
+  public, so the default text must not name private commands or hosts.
 - **Idempotent**: re-running never duplicates the SSH config stanza or the
   known_hosts entry, and never clobbers an already-configured git identity.
   known_hosts presence is checked per key with `ssh-keygen -F`, so hashed
