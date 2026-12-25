@@ -42,3 +42,12 @@ setup() {
   assert_output --partial "still baseline-bluefin"
   assert_output --partial "fleet bootstrap"
 }
+
+@test "print_next_step: shows the caller's next command without running it" {
+  export BASELINE_NEXT_COMMAND="touch $BATS_TEST_TMPDIR/ran"
+  run print_next_step
+  assert_success
+  assert_line "  touch $BATS_TEST_TMPDIR/ran"
+  refute_output --partial "most machines"
+  [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+}
